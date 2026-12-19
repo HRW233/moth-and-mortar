@@ -1,0 +1,19 @@
+{
+  "name": "Moth & Mortar",
+  "short_name": "Moth & Mortar",
+  "description": "Draw your own spells, brew strange potions, and hold the hearth until dawn.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16102e",
+  "theme_color": "#16102e",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
