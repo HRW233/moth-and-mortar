@@ -6,7 +6,7 @@ A touch-first pocket grimoire. Draw sigils that become your spell loadout, mix p
 
 ## How to play
 
-- **Spellbook:** Draw a sigil in each of the three slots with one finger. Sharp bends add power, loops fork the spell and add a ward, five bends pierce, long strokes add reach, and open curves seek foes. Four inks add their own kick: Ember sears, Tide slows, Gale pushes and flies fast, Hex bursts on impact.
+- **Spellbook:** Draw a sigil in each of the three slots with one finger. The drawing sets its power, reach, cooldown, and name. Then pick **what the spell does**: **Fork** fires 3 shots, **Ward** adds 6 ward when cast, **Pierce** hits 3 foes in a line, and **Seek** fires 2 homing shots. Four inks add an element: Ember sears, Tide slows, Gale pushes and flies fast, Hex bursts on impact. Tap any trick or ink to change an existing spell.
 - **Cauldron:** Pick two or three ingredients. Every mix resolves to one of eleven potions. Your belt holds four bottles, each with up to six doses. Brew, inspect bottles, then use them in a night.
 - **Trials:** Tap a ready spell to cast it at the foe nearest the hearth. Survive three waves (four on Night Three, home of The Hollow Crown). Coins and unlocked nights are saved in your browser.
 

@@ -8,13 +8,18 @@ import type {
   Screen,
   Spell,
   Stroke,
+  TrickId,
 } from './types';
 import {
   GHOST_STROKES,
   INKS,
   INK_ORDER,
+  TRICKS,
+  TRICK_ORDER,
   analyzeStrokes,
   createStarterLoadout,
+  inferTrickFromStats,
+  normalizeTrick,
   paintGlyph,
   spellTraits,
 } from './spells';
@@ -52,6 +57,7 @@ import {
   tabCauldron,
   tabSpellbook,
   tabTrials,
+  trickIcon,
 } from './icons';
 
 /* ------------------------------------ constants ----------------------------------- */
@@ -68,6 +74,7 @@ const ESSENCE_COLORS: Record<InkId, string> = {
   hex: '#B79CFF',
 };
 const DEFAULT_SLOT_INK: InkId[] = ['ember', 'tide', 'hex'];
+const DEFAULT_SLOT_TRICK: TrickId[] = ['pierce', 'ward', 'fork'];
 const POTION_TOASTS: Record<PotionId, string> = {
   hearthfire: 'heal 5 · next 2 spells +60% damage',
   moonwater: 'heal 6 · foes slowed 40% for 4s',
@@ -134,7 +141,10 @@ function sanitizeSpell(raw: unknown): Spell | null {
       .map((p) => ({ x: clamp(Number(p.x), 0, 1), y: clamp(Number(p.y), 0, 1) }));
     if (clean.length >= 2) strokes.push({ points: clean });
   }
-  return analyzeStrokes(strokes, ink);
+  const trick = TRICK_ORDER.includes(obj.trick as TrickId)
+    ? (obj.trick as TrickId)
+    : inferTrickFromStats(obj.stats);
+  return analyzeStrokes(strokes, ink, trick);
 }
 
 function loadSavedState(): SavedState {
@@ -198,6 +208,7 @@ let screen: Screen = 'spellbook';
 let selectedSlot = 0;
 let editorStrokes: Stroke[] = [];
 let editorInk: InkId = 'ember';
+let editorTrick: TrickId = 'pierce';
 let editorHistory: Stroke[][] = [];
 let padMessage = '';
 let padMessageKind: 'info' | 'warn' = 'info';
@@ -311,13 +322,14 @@ function loadEditorFromSlot(slot: number): void {
   const sp = state.loadout[slot];
   editorStrokes = sp ? snapshotStrokes(sp.strokes) : [];
   editorInk = sp ? sp.ink : DEFAULT_SLOT_INK[slot] ?? 'ember';
+  editorTrick = sp ? normalizeTrick(sp.trick) : DEFAULT_SLOT_TRICK[slot] ?? 'pierce';
   editorHistory = [];
   activePadPointer = null;
   padStroke = null;
 }
 
 function commitEditor(): void {
-  const spell = analyzeStrokes(editorStrokes, editorInk);
+  const spell = analyzeStrokes(editorStrokes, editorInk, editorTrick);
   if (spell) spell.boundAt = Date.now();
   state.loadout[selectedSlot] = spell;
   saveState();
@@ -381,7 +393,7 @@ function updatePadMessage(): void {
   const el = document.getElementById('pad-msg');
   if (!el) return;
   const hasMessage = padMessage.length > 0;
-  el.textContent = hasMessage ? padMessage : 'Loops fork your spell. Sharp bends add power.';
+  el.textContent = hasMessage ? padMessage : 'Pick a trick below to set what your spell does.';
   el.classList.toggle('is-warn', hasMessage && padMessageKind === 'warn');
 }
 
@@ -394,7 +406,7 @@ function spellbookHtml(): string {
     .map((i) => {
       const sp = state.loadout[i];
       const selected = i === selectedSlot;
-      const meta = sp ? `${sp.stats.power} power · ${formatCooldown(sp.stats.cooldown)}` : 'Tap to draw';
+      const meta = sp ? `${sp.stats.power} power · ${TRICKS[normalizeTrick(sp.trick)].label}` : 'Tap to draw';
       return `<button type="button" class="slot-token ${selected ? 'is-selected' : ''} ${sp ? '' : 'is-empty'}" data-action="select-slot" data-slot="${i}" role="tab" aria-selected="${selected}" aria-label="Slot ${i + 1}: ${sp ? sp.name : 'blank slot'}. ${meta}">
         <span class="slot-rune"><canvas class="rune-canvas" data-rune="slot-${i}" data-size="56"></canvas>${sp ? '' : '<span class="slot-plus">+</span>'}</span>
         <span class="slot-name">${sp ? sp.name : 'Blank slot'}</span>
@@ -411,19 +423,28 @@ function spellbookHtml(): string {
     </button>`;
   }).join('');
 
+  const tricks = TRICK_ORDER.map((id) => {
+    const info = TRICKS[id];
+    const active = id === editorTrick;
+    return `<button type="button" class="trick-option ${active ? 'is-active' : ''}" data-action="set-trick" data-trick="${id}" aria-pressed="${active}">
+      <span class="trick-icon">${trickIcon(id)}</span>
+      <span class="trick-text"><span class="trick-name">${info.label}</span><span class="trick-blurb">${info.blurb}</span></span>
+    </button>`;
+  }).join('');
+
   const statCell = (label: string, value: string, dim = false): string =>
     `<div class="stat-cell ${dim ? 'is-dim' : ''}"><span class="stat-label">${label}</span><span class="stat-value">${value}</span></div>`;
 
   const statGrid = stats
     ? [
         statCell('Power', `${stats.power}`),
-        statCell('Forks', `×${stats.forks}`),
+        statCell('Reach', `${stats.reach}`),
         statCell('Cooldown', formatCooldown(stats.cooldown)),
         statCell('Ward', stats.ward > 0 ? `+${stats.ward}` : '–', stats.ward === 0),
       ].join('')
     : [
         statCell('Power', '–', true),
-        statCell('Forks', '–', true),
+        statCell('Reach', '–', true),
         statCell('Cooldown', '–', true),
         statCell('Ward', '–', true),
       ].join('');
@@ -437,7 +458,7 @@ function spellbookHtml(): string {
   return `
     <div class="screen-head">
       <h1 class="screen-title">Draw your own spells.</h1>
-      <p class="screen-sub">Every stroke becomes a spell. Redraw any slot to change how your loadout fights.</p>
+      <p class="screen-sub">Draw a sigil, pick an ink, and choose what the spell does.</p>
     </div>
 
     <div class="loadout-row" role="tablist" aria-label="Spell loadout">${tokens}</div>
@@ -474,11 +495,17 @@ function spellbookHtml(): string {
       </div>
       <p class="ink-blurb">${INKS[editorInk].blurb}</p>
 
+      <div class="trick-head">
+        <span class="trick-title" id="trick-title">What does it do?</span>
+        <span class="trick-note">Choose one</span>
+      </div>
+      <div class="trick-grid" role="group" aria-labelledby="trick-title">${tricks}</div>
+
       <div class="stat-grid">${statGrid}</div>
       <div class="trait-row">${traits}</div>
     </section>
 
-    <p class="spellbook-note">Loops fork a spell and add a ward. Five sharp bends make it pierce. Each ink adds its own twist.</p>
+    <p class="spellbook-note">Ink sets the element. The trick you pick sets what the spell does. Sharp bends add power; longer strokes add reach.</p>
   `;
 }
 
@@ -541,7 +568,7 @@ function initSpellbook(): void {
       return;
     }
     const candidate = [...snapshotStrokes(editorStrokes), { points: stroke.points.map((p) => ({ ...p })) }];
-    const spell = analyzeStrokes(candidate, editorInk);
+    const spell = analyzeStrokes(candidate, editorInk, editorTrick);
     if (!spell) {
       padMessage = 'Too small to bind. Try a bigger sweep of ink.';
       padMessageKind = 'warn';
@@ -604,6 +631,15 @@ function clearEditor(): void {
 function setEditorInk(ink: InkId): void {
   if (ink === editorInk || !INK_ORDER.includes(ink)) return;
   editorInk = ink;
+  padMessage = '';
+  padMessageKind = 'info';
+  if (editorStrokes.length) commitEditor();
+  renderSpellbook(false);
+}
+
+function setEditorTrick(trick: TrickId): void {
+  if (trick === editorTrick || !TRICK_ORDER.includes(trick)) return;
+  editorTrick = trick;
   padMessage = '';
   padMessageKind = 'info';
   if (editorStrokes.length) commitEditor();
@@ -838,10 +874,10 @@ function trialsHtml(): string {
   const kitSpells = state.loadout
     .map((sp, i) =>
       sp
-        ? `<button type="button" class="kit-spell" data-action="edit-slot" data-slot="${i}" aria-label="Edit ${sp.name} in the spellbook">
+        ? `<button type="button" class="kit-spell" data-action="edit-slot" data-slot="${i}" aria-label="Edit ${sp.name} (${TRICKS[normalizeTrick(sp.trick)].label}) in the spellbook">
             <span class="kit-rune"><canvas class="rune-canvas" data-rune="kit-${i}" data-size="42"></canvas></span>
             <span class="kit-name">${sp.name}</span>
-            <span class="kit-meta">${sp.stats.power} pow · ${formatCooldown(sp.stats.cooldown)}</span>
+            <span class="kit-meta">${sp.stats.power} pow · ${TRICKS[normalizeTrick(sp.trick)].label}</span>
           </button>`
         : `<button type="button" class="kit-spell is-empty" data-action="edit-slot" data-slot="${i}" aria-label="Draw a spell in blank slot ${i + 1}">
             <span class="kit-rune">+</span>
@@ -1369,6 +1405,10 @@ function handleAction(action: string, el: HTMLElement): void {
     }
     case 'set-ink': {
       setEditorInk((el.dataset.ink ?? 'ember') as InkId);
+      break;
+    }
+    case 'set-trick': {
+      setEditorTrick(normalizeTrick(el.dataset.trick));
       break;
     }
     case 'toggle-ingredient': {

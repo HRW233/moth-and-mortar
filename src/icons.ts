@@ -1,4 +1,4 @@
-import type { InkId } from './types';
+import type { InkId, TrickId } from './types';
 import { POTIONS, type Potion } from './recipes';
 
 const INK = '#1A1233';
@@ -61,6 +61,29 @@ export const iconDrop = (): string =>
 
 export const iconCrown = (): string =>
   `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M3 8.2l4.4 3.6L12 4.4l4.6 7.4L21 8.2l-1.6 10.2H4.6L3 8.2zm3.2 12.2h11.6v1.8H6.2v-1.8z"/></svg>`;
+
+/* --------------------------------- spell tricks --------------------------------- */
+
+export const trickIcon = (trick: TrickId): string => {
+  if (trick === 'fork') {
+    return strokeSvg(
+      `<path d="M12 21V12"/><path d="M12 12L5.2 5.2M12 12l6.8-6.8"/><path d="M5.2 8.6V5.2h3.4M18.8 8.6V5.2h-3.4"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>`,
+    );
+  }
+  if (trick === 'ward') {
+    return strokeSvg(
+      `<path d="M12 3.2l7 2.8v5.6c0 4.2-2.9 7.4-7 9.2-4.1-1.8-7-5-7-9.2V6z"/><path d="M8.8 12l2.3 2.3 4.2-4.5"/>`,
+    );
+  }
+  if (trick === 'pierce') {
+    return strokeSvg(
+      `<path d="M3 12h17"/><path d="M16 8l4 4-4 4"/><path d="M6.5 7.4v9.2M11 8.6v6.8"/>`,
+    );
+  }
+  return strokeSvg(
+    `<circle cx="12" cy="12" r="6.6"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6"/>`,
+  );
+};
 
 /* ---------------------------------- ingredients --------------------------------- */
 

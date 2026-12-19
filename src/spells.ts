@@ -1,4 +1,4 @@
-import type { InkId, Loadout, Point, Spell, SpellStats, Stroke } from './types';
+import type { InkId, Loadout, Point, Spell, SpellStats, Stroke, TrickId } from './types';
 
 export interface InkInfo {
   id: InkId;
@@ -51,6 +51,40 @@ export const INKS: Record<InkId, InkInfo> = {
 
 export const INK_ORDER: InkId[] = ['ember', 'tide', 'gale', 'hex'];
 export const SLOT_COUNT = 3;
+
+export interface TrickInfo {
+  id: TrickId;
+  label: string;
+  blurb: string;
+  trait: string;
+}
+
+/** What the player chooses the spell to do. Ink adds an element; the trick sets the behavior. */
+export const TRICKS: Record<TrickId, TrickInfo> = {
+  fork: { id: 'fork', label: 'Fork', blurb: 'Fires 3 shots.', trait: 'Forks ×3' },
+  ward: { id: 'ward', label: 'Ward', blurb: 'Adds 6 ward when cast.', trait: 'Ward +6' },
+  pierce: { id: 'pierce', label: 'Pierce', blurb: 'Hits 3 foes in a line.', trait: 'Pierces 2' },
+  seek: { id: 'seek', label: 'Seek', blurb: 'Fires 2 shots that chase foes.', trait: 'Seeks foes' },
+};
+
+export const TRICK_ORDER: TrickId[] = ['fork', 'ward', 'pierce', 'seek'];
+
+export function normalizeTrick(value: unknown): TrickId {
+  return TRICK_ORDER.includes(value as TrickId) ? (value as TrickId) : 'pierce';
+}
+
+/** Older saves stored shape-made forks, wards, pierce, and seeking. Map them to the closest trick. */
+export function inferTrickFromStats(stats: Partial<SpellStats> | undefined): TrickId {
+  const forks = Number(stats?.forks) || 1;
+  const ward = Number(stats?.ward) || 0;
+  const pierce = Number(stats?.pierce) || 0;
+  const homing = !!stats?.homing;
+  if (forks >= 3) return 'fork';
+  if (ward >= 4) return 'ward';
+  if (pierce > 0) return 'pierce';
+  if (homing || forks === 2) return 'seek';
+  return 'pierce';
+}
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -198,7 +232,7 @@ function countCrossings(strokes: Stroke[]): number {
   return count;
 }
 
-export function analyzeStrokes(rawStrokes: Stroke[], ink: InkId): Spell | null {
+export function analyzeStrokes(rawStrokes: Stroke[], ink: InkId, trick: TrickId = 'pierce'): Spell | null {
   const strokes: Stroke[] = rawStrokes
     .map((s) => ({ points: sanitize(s.points) }))
     .filter((s) => s.points.length >= 2);
@@ -242,10 +276,13 @@ export function analyzeStrokes(rawStrokes: Stroke[], ink: InkId): Spell | null {
   );
   const cooldown = Math.round(clamp(0.8 + power * 0.06, 1.05, 2.0) * 20) / 20;
   const reach = clamp(Math.round(3.5 + measure * 1.9), 4, 10);
-  const forks = 1 + loops;
-  const ward = loops * 2;
-  const pierce = sharpTurns >= 7 ? 2 : sharpTurns >= 5 ? 1 : 0;
-  const homing = sharpTurns <= 2;
+  // The player's chosen trick decides how the spell fights. The drawing sets its
+  // power, tempo, reach, and name; the ink adds its element.
+  const chosen = normalizeTrick(trick);
+  const forks = chosen === 'fork' ? 3 : chosen === 'seek' ? 2 : 1;
+  const ward = chosen === 'ward' ? 6 : 0;
+  const pierce = chosen === 'pierce' ? 2 : 0;
+  const homing = chosen === 'seek';
 
   const stats: SpellStats = {
     power,
@@ -268,6 +305,7 @@ export function analyzeStrokes(rawStrokes: Stroke[], ink: InkId): Spell | null {
 
   return {
     ink,
+    trick: chosen,
     strokes,
     name: `${INKS[ink].label} ${archetype}`,
     archetype,
@@ -277,13 +315,7 @@ export function analyzeStrokes(rawStrokes: Stroke[], ink: InkId): Spell | null {
 }
 
 export function spellTraits(spell: Spell): string[] {
-  const s = spell.stats;
-  const out: string[] = [INKS[spell.ink].trait];
-  if (s.forks > 1) out.push(`Forks ×${s.forks}`);
-  if (s.ward > 0) out.push(`Ward +${s.ward}`);
-  if (s.pierce > 0) out.push(`Pierces ${s.pierce}`);
-  if (s.homing) out.push('Seeks foes');
-  return out;
+  return [INKS[spell.ink].trait, TRICKS[normalizeTrick(spell.trick)].trait];
 }
 
 export interface GlyphPaintOptions {
@@ -429,8 +461,8 @@ export function makeKnot(): Stroke {
 export const GHOST_STROKES: Stroke[][] = [[makeZigzag()], [makeHalo()], [makeKnot()]];
 
 export function createStarterLoadout(): Loadout {
-  const ember = analyzeStrokes([makeZigzag()], 'ember');
-  const tide = analyzeStrokes([makeHalo()], 'tide');
-  const hex = analyzeStrokes([makeKnot()], 'hex');
+  const ember = analyzeStrokes([makeZigzag()], 'ember', 'pierce');
+  const tide = analyzeStrokes([makeHalo()], 'tide', 'ward');
+  const hex = analyzeStrokes([makeKnot()], 'hex', 'fork');
   return [ember, tide, hex];
 }

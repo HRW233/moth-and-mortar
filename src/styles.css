@@ -820,6 +820,112 @@ canvas {
   line-height: 1.35;
 }
 
+.trick-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 2px 7px;
+}
+
+.trick-title {
+  color: #21173f;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 720;
+  line-height: 1.2;
+}
+
+.trick-note {
+  color: #74603e;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.trick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 11px;
+}
+
+.trick-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 7px 8px;
+  border: 1.5px solid rgba(74, 47, 126, 0.2);
+  border-radius: 14px;
+  background: rgba(255, 250, 238, 0.55);
+  color: #2b1d4f;
+  text-align: left;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.12s ease;
+}
+
+.trick-option:active {
+  transform: scale(0.97);
+}
+
+.trick-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(74, 47, 126, 0.1);
+  color: #4a2f7e;
+}
+
+.trick-icon svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+}
+
+.trick-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.trick-name {
+  font-size: 13px;
+  font-weight: 760;
+  line-height: 1.15;
+}
+
+.trick-blurb {
+  color: #6d5836;
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.25;
+}
+
+.trick-option.is-active {
+  border-color: #241a4c;
+  background: #241a4c;
+  color: #fff5e1;
+  box-shadow: 0 2px 0 rgba(26, 18, 51, 0.22);
+}
+
+.trick-option.is-active .trick-icon {
+  background: rgba(255, 209, 102, 0.16);
+  color: #ffd166;
+}
+
+.trick-option.is-active .trick-blurb {
+  color: rgba(255, 245, 225, 0.82);
+}
+
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -882,6 +988,10 @@ canvas {
 
 .trait-chip:first-child {
   background: #4a2f7e;
+}
+
+.trait-chip:nth-child(2) {
+  background: #7a3f1d;
 }
 
 .trait-empty {

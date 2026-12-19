@@ -1,5 +1,6 @@
 export type InkId = 'ember' | 'tide' | 'gale' | 'hex';
 export type Essence = InkId;
+export type TrickId = 'fork' | 'ward' | 'pierce' | 'seek';
 
 export interface Point {
   x: number;
@@ -25,6 +26,7 @@ export interface SpellStats {
 
 export interface Spell {
   ink: InkId;
+  trick: TrickId;
   strokes: Stroke[];
   name: string;
   archetype: string;
